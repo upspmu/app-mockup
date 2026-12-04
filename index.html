@@ -331,7 +331,7 @@ const A = {
   start(){ if (!S.groups) S.groups = makeGroups(); S.absentAll = S.absentAll || []; go('students', { gsel:null }); },
   home(){ go('home'); },
   filter(f){ S.filter = f; render(); },
-  gpick(i){ const g = S.groups[i]; if (!g.members.length) return; if (g.status === 'done') return flash('समूह ' + g.n + ' का आकलन पूर्ण हो चुका है'); S.gsel = i; render(); },
+  gpick(i){ i = +i; const g = S.groups[i]; if (!g.members.length) return; if (g.status === 'done') return flash('समूह ' + g.n + ' का आकलन पूर्ण हो चुका है'); S.gsel = i; render(); },
   gopen(){ const i = S.gsel; if (i == null) return flash('पहले नीचे से एक समूह चुनें'); openGroup(i); },
   absent(slot){ markAbsent(slot); },
   toBrief(){ if (!S.selected.length) return flash('समूह में कोई उपस्थित बच्चा नहीं'); go('brief'); },
