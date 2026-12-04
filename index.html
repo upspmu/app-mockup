@@ -371,18 +371,20 @@ const key = (ci, id) => ci + '_' + id;
 function isAnswered(ci, id){ const c = C[ci]; const r = S.resp[key(ci, id)]; return !!r && c.parts.every((p, i) => r[i] != null); }
 function isAsked(ci, id){ return !!S.asked[key(ci, id)] || isAnswered(ci, id); }
 function achieved(ci, id){ const c = C[ci]; const r = S.resp[key(ci, id)]; return !!r && c.parts.every((p, i) => p.achieved.includes(r[i])); }
-function selectStudent(i){ i = +i; const id = S.selected[i]; S.active = i; S.ddOpen = false; S.tab = isAsked(S.ci, id) ? 'a' : 'q'; render(); }
+function selectStudent(i){ i = +i; const id = S.selected[i];
+  const first = S.selected.findIndex(sid => !isAnswered(S.ci, sid));
+  if (!isAnswered(S.ci, id) && first >= 0 && i > first) { S.ddOpen = false; return flash('पहले ' + st(S.selected[first]).name + ' का उत्तर दर्ज करें'); }
+  S.active = i; S.ddOpen = false; S.tab = isAsked(S.ci, id) ? 'a' : 'q'; render(); }
 function markAsked(){
   const id = S.selected[S.active]; S.asked[key(S.ci, id)] = true;
-  const nx = S.selected.findIndex((sid, i) => i !== S.active && !isAsked(S.ci, sid));
-  if (nx >= 0) { S.active = nx; S.tab = 'q'; flash('अगला बच्चा: ' + st(S.selected[nx]).name); }
-  else { S.active = 0; S.tab = 'a'; flash('सभी से प्रश्न पूछ लिया — अब उत्तर दर्ज करें'); }
+  S.tab = 'a'; render(); const c = document.getElementById('ct'); if (c) c.scrollTop = 0;
+  flash(st(id).name + ' का उत्तर दर्ज करें');
 }
 function pick(p, o){
   const id = S.selected[S.active]; const k = key(S.ci, id); const r = (S.resp[k] || []).slice(); r[p] = o; S.resp[k] = r; render();
   if (isAnswered(S.ci, id)) {
     const nx = S.selected.findIndex(sid => !isAnswered(S.ci, sid));
-    if (nx >= 0 && nx !== S.active) { flash('उत्तर सुरक्षित · अगला: ' + st(S.selected[nx]).name); setTimeout(() => { S.active = nx; S.tab = 'a'; render(); }, 500); }
+    if (nx >= 0 && nx !== S.active) { flash('उत्तर सुरक्षित · अगला बच्चा: ' + st(S.selected[nx]).name); setTimeout(() => { if (S.screen !== 'comp') return; S.active = nx; S.tab = 'q'; render(); const c = document.getElementById('ct'); if (c) c.scrollTop = 0; }, 700); }
     else if (nx < 0) flash('सभी ' + S.selected.length + ' उत्तर दर्ज — आगे बढ़ें');
   }
 }
@@ -572,7 +574,7 @@ function vBrief(){
   const n = S.selected.length;
   return `<div class="pad" style="gap:10px">
     <div class="qbox"><div class="h1 center" style="font-size:15px">समूह आकलन कैसे करें</div>
-      ${[`हर दक्षता के लिए एक स्क्रीन होगी (कुल 9)। समूह के ${n} बच्चों में से हर बच्चे को उस दक्षता का अलग प्रश्न मिलेगा।`, 'ड्रॉपडाउन से बच्चा चुनें, उसका प्रश्न पूछें और “प्रश्न पूछ लिया” दबाएँ। फिर अगला बच्चा चुनें।', 'कुछ समय बाद, ड्रॉपडाउन बदलते हुए हर बच्चे से उत्तर लें और दर्ज करें।', `सभी ${n} उत्तर दर्ज होने पर ही “आगे बढ़ें” सक्रिय होगा।`].map((t, i) => `<div style="display:flex;gap:8px;font-size:13.5px;line-height:1.45"><b style="color:#3d46c4">${i + 1}.</b><span>${t}</span></div>`).join('')}</div>
+      ${[`हर दक्षता के लिए एक स्क्रीन होगी (कुल 9)। समूह के ${n} बच्चों में से हर बच्चे को उस दक्षता का अलग प्रश्न मिलेगा।`, 'पहले बच्चे से प्रश्न पूछें, “प्रश्न पूछ लिया” दबाएँ और तुरंत उसका उत्तर दर्ज करें।', 'उत्तर दर्ज होते ही App अगला बच्चा खोल देगा — इसी तरह बच्चा 1 से 5 तक एक-एक करके।', `सभी ${n} उत्तर दर्ज होने पर ही “आगे बढ़ें” सक्रिय होगा।`].map((t, i) => `<div style="display:flex;gap:8px;font-size:13.5px;line-height:1.45"><b style="color:#3d46c4">${i + 1}.</b><span>${t}</span></div>`).join('')}</div>
     <div class="qbox" style="gap:6px"><div class="h1" style="font-size:15px">आवश्यक सामग्री</div>${M.map(m => `<div style="display:flex;gap:8px;align-items:center;font-size:13.5px"><span style="width:16px;height:16px;border:1.5px solid #3d46c4;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#3d46c4">✓</span>${m}</div>`).join('')}</div>
     <div class="qbox" style="gap:4px"><div class="h1" style="font-size:15px">दक्षताएँ</div>${C.map(c => `<div style="display:grid;grid-template-columns:34px 1fr;gap:6px;font-size:13px;padding:3px 0;border-bottom:1px solid #eee"><b style="color:#3d46c4">${c.code}</b><span>${c.competency}</span></div>`).join('')}</div>
   </div>`;
@@ -601,7 +603,7 @@ function vComp(){
     <div class="tabs"><div data-a="tabQ" style="background:${S.tab === 'q' ? '#3d46c4' : '#fff'};color:${S.tab === 'q' ? '#fff' : '#3d46c4'}">① प्रश्न पूछें</div><div data-a="tabA" style="background:${S.tab === 'a' ? '#3d46c4' : '#fff'};color:${S.tab === 'a' ? '#fff' : '#3d46c4'}">② उत्तर दर्ज करें</div></div>
     ${S.tab === 'q' ? `<div class="qbox"><div style="display:flex;flex-direction:column;gap:5px">${c.instruction(av).split('\n').map(l => `<div class="il">${l}</div>`).join('')}</div>${mat}
       <div style="font:700 17px/1.35 Hind,sans-serif;color:#3d46c4">${c.parts.map(p => p.q).join(' · ')}</div>
-      <div data-a="asked" class="btn" style="background:${asked ? '#1f7a3a' : '#3d46c4'}">${asked ? 'प्रश्न पूछ लिया ✓ — अगला बच्चा' : 'प्रश्न पूछ लिया — अगला बच्चा ►'}</div></div>`
+      <div data-a="asked" class="btn" style="background:${asked ? '#1f7a3a' : '#3d46c4'}">${asked ? 'प्रश्न पूछ लिया ✓ — उत्तर दर्ज करें' : 'प्रश्न पूछ लिया — उत्तर दर्ज करें ►'}</div></div>`
     : `<div class="qbox" style="gap:12px"><div style="font-size:12.5px;color:#555;background:#f3f3fa;padding:6px 8px;border-radius:6px">${ar.name} से पूछा गया: <b>${av.label}</b></div>
       ${c.parts.map((p, pi) => `<div style="display:flex;flex-direction:column;gap:6px"><div style="font:700 15px/1.35 Hind,sans-serif;color:#3d46c4">${c.parts.length > 1 ? (pi + 1) + '. ' : ''}${p.q}</div>${p.options.map((o, oi) => `<div class="opt" data-a="pick" data-i="${pi}" data-j="${oi}" style="background:${r[pi] === oi ? '#eef0fb' : 'transparent'}"><div class="rad"><i style="background:${r[pi] === oi ? '#3d46c4' : 'transparent'}"></i></div><div style="font:500 14px/1.4 Hind,sans-serif;color:#222">${o}</div></div>`).join('')}</div>`).join('')}</div>`}
     <div class="mobdemo" data-a="autofill">डेमो: इस दक्षता के सभी उत्तर भरें</div>
